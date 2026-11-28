@@ -51,6 +51,9 @@ export default function Home() {
     [busy, B] = useState(false),
     [error, E] = useState(""),
     [modeTest, MT] = useState(false);
+  const [applicationStarted, setApplicationStarted] = useState(false);
+  const [demoAttachments, setDemoAttachments] = useState({});
+  const [submittedAnswers, setSubmittedAnswers] = useState(null);
   const [name, N] = useState("Марк Поздников"),
     [job, J] = useState(role),
     [desc, D] = useState("Разработка банковских интеграций и обработка данных"),
@@ -60,8 +63,7 @@ export default function Home() {
     [areas, A] = useState(["Backend"]),
     [active, S] = useState(null),
     [result, R] = useState(null),
-    [mockAnswers, M] = useState([...answers]),
-    [mockDone, MD] = useState(false);
+    [mockAnswers, M] = useState(questions.map(() => ""));
   const [useDemoPdf, setUseDemoPdf] = useState(true);
   const interview = useRef(null);
   const showingQuestions = page === 1 && (live ? !!active : modeTest);
@@ -98,7 +100,7 @@ export default function Home() {
         });
         R(null);
       } else {
-        R(body.data);
+        R({ ...body.data, submittedAnswers: context.answers });
         go(2);
       }
     } catch (e) {
@@ -109,6 +111,12 @@ export default function Home() {
   }
   const test = live ? active?.questions : modeTest ? questions : null,
     ans = live ? active?.answers : mockAnswers;
+  const candidateStep = test ? 2 : applicationStarted ? 1 : 0;
+  const demoSubmitted = !live && submittedAnswers !== null;
+  const hasDemoMaterials =
+    demoAttachments.resume &&
+    demoAttachments.github &&
+    demoAttachments.presentation;
   const profile = live ? active?.name : name,
     passport = live ? result : report;
   return (
@@ -160,46 +168,81 @@ export default function Home() {
               <summary>Материалы примера · презентация, код и резюме</summary>
               <Materials />
             </details>
+            <section className="marketExamples">
+              <h2>Как зарубежные платформы подтверждают навыки</h2>
+              <p><strong>Credly.</strong> Чтобы получить бейдж Kyndryl, специалист описывает свой вклад в клиентский проект и прикладывает подтверждение клиента или технического руководителя. <a href="https://credly.com/org/kyndryl/badge/kufm-expert-professional">Критерии Kyndryl</a></p>
+              <p><strong>Vervoe.</strong> После практического задания рекрутер получает карточку с ответами кандидата, оценками по навыкам и вопросами для собеседования. <a href="https://help.vervoe.com/hc/en-us/articles/7455847226644-Candidate-Share-Cards">Пример карточки</a></p>
+              <p><strong>CodeSignal.</strong> Работодатель может открыть решение и посмотреть, как кандидат писал код. Для тестов с прокторингом отдельно доступен результат проверки соблюдения правил. <a href="https://support.codesignal.com/hc/en-us/articles/22112130416535-Quick-Start-Guide-Assessments">Как проходит проверка</a></p>
+            </section>
           </>
         ) : (
           <>
             <div className="heading">
               <div>
-                <label>VTB API HACKATHON 2025</label>
+                <span className="roleLabel">
+                  {page === 1
+                    ? "Вы смотрите как кандидат"
+                    : "Вы смотрите как рекрутер"}
+                </span>
                 <h1>
-                  {page === 1 ? "Отклик на вакансию" : "Кабинет рекрутера"}
+                  {page === 2
+                    ? "Кабинет рекрутера"
+                    : ["Вакансия", "Материалы отклика", "Индивидуальный тест"][
+                        candidateStep
+                      ]}
                 </h1>
               </div>
             </div>
             <ol className="progress" aria-label="Этапы отклика">
-              {[
-                "Материалы участника",
-                "Мини-интервью",
-                "Материалы для интервью",
-              ].map((step, i) => (
-                <li
-                  key={step}
-                  aria-current={
-                    (page === 2 ? (passport ? 2 : 0) : test ? 1 : 0) === i
-                      ? "step"
-                      : undefined
-                  }
-                >
-                  {i + 1}. {step}
-                </li>
-              ))}
+              {["Вакансия", "Материалы", "Тест", "Кабинет рекрутера"].map(
+                (step, i) => (
+                  <li
+                    key={step}
+                    aria-current={
+                      (page === 2 ? 3 : candidateStep) === i
+                        ? "step"
+                        : undefined
+                    }
+                  >
+                    {i + 1}. {step}
+                  </li>
+                ),
+              )}
             </ol>
             {page === 1 ? (
-              <div className="grid">
-                <section>
-                  <label>ВАКАНСИЯ</label>
+              <div className={test ? "grid candidateGrid" : "candidateLayout"}>
+                <section className="vacancy">
+                  <label>{live ? "ВАКАНСИЯ" : "ДЕМО-ВАКАНСИЯ"}</label>
                   <h2>{live ? job : role}</h2>
                   <p>
                     {live
                       ? desc
                       : "Разработка банковских интеграций и обработка данных"}
                   </p>
-                  {live && !active ? (
+                  {!applicationStarted && !test ? (
+                    <>
+                      {!live && (
+                        <ul className="vacancyTasks">
+                          <li>
+                            Подключать API банков и обрабатывать ответы
+                            сервисов.
+                          </li>
+                          <li>
+                            Продумывать поведение продукта при сбоях интеграций.
+                          </li>
+                        </ul>
+                      )}
+                      <button
+                        className="primary"
+                        onClick={() => {
+                          setApplicationStarted(true);
+                          window.scrollTo(0, 0);
+                        }}
+                      >
+                        Откликнуться на вакансию →
+                      </button>
+                    </>
+                  ) : live && !active ? (
                     <form
                       onSubmit={(e) => {
                         e.preventDefault();
@@ -285,71 +328,142 @@ export default function Home() {
                         Составить тест
                       </button>
                     </form>
+                  ) : !test ? (
+                    <>
+                      <h3>Что приложить к отклику</h3>
+                      <p>
+                        VTB API Hackathon 2025 · «Мультибанк» · Backend и
+                        аналитика
+                      </p>
+                      <div className="attachmentList">
+                        {[
+                          [
+                            "resume",
+                            "Резюме",
+                            "resume.txt",
+                            "Прикрепить резюме",
+                          ],
+                          [
+                            "github",
+                            "Репозиторий GitHub",
+                            "Graf_Monte-Cristo_VTB",
+                            "Добавить GitHub",
+                          ],
+                          [
+                            "presentation",
+                            "Презентация решения",
+                            "Мультибанк.pdf",
+                            "Прикрепить презентацию",
+                          ],
+                        ].map(([key, label, file, action]) => (
+                          <div key={key} className="attachmentRow">
+                            <div>
+                              <strong>{label}</strong>
+                              <small>
+                                {demoAttachments[key]
+                                  ? file
+                                  : "Ожидает добавления"}
+                              </small>
+                            </div>
+                            {demoAttachments[key] ? (
+                              <span role="status" className="attachmentStatus">
+                                ✓ Добавлено
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                className="secondary"
+                                onClick={() =>
+                                  setDemoAttachments((previous) => ({
+                                    ...previous,
+                                    [key]: true,
+                                  }))
+                                }
+                              >
+                                {action}
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                      <button
+                        className="primary"
+                        disabled={!hasDemoMaterials}
+                        onClick={() => MT(true)}
+                      >
+                        Составить тест
+                      </button>
+                    </>
                   ) : (
                     <>
-                      <h3>{live ? active.name : "Марк Поздников"}</h3>
+                      <h3>Материалы для теста</h3>
                       <p>
                         {live
                           ? active.areas.join(", ")
-                          : "Backend и аналитика · демонстрационный отклик"}
+                          : "Резюме, GitHub и презентация добавлены"}
                       </p>
                       {!live && (
-                        <>
-                          <p>
-                            В резюме указано участие в VTB API Hackathon. К
-                            отклику приложены презентация и код командного
-                            проекта «Мультибанк».
-                          </p>
-                          <details>
-                            <summary>Резюме и решение команды</summary>
-                            <Materials />
-                          </details>
-                        </>
-                      )}
-                      {!live && !test && (
-                        <button className="primary" onClick={() => MT(true)}>
-                          Пройти тест
-                        </button>
+                        <details>
+                          <summary>Посмотреть материалы</summary>
+                          <Materials />
+                        </details>
                       )}
                     </>
                   )}
                 </section>
-                <section>
-                  <label>МИНИ-ИНТЕРВЬЮ</label>
-                  <h2 ref={interview} tabIndex={-1}>
-                    Вопросы по решению
-                  </h2>
-                  {test ? (
+                {test && (
+                  <section>
+                    <label>МИНИ-ИНТЕРВЬЮ</label>
+                    <h2 ref={interview} tabIndex={-1}>
+                      Вопросы по решению
+                    </h2>
                     <form
                       onSubmit={(e) => {
                         e.preventDefault();
                         if (live) run("report");
                         else {
-                          MD(true);
+                          setSubmittedAnswers([...mockAnswers]);
                           go(2);
                         }
                       }}
                     >
                       {!live && (
                         <p>
-                          Ответы для демо уже заполнены. Прочитайте их и
-                          откройте результат глазами рекрутера.
+                          Ответьте на вопросы или вставьте готовые ответы, чтобы
+                          пройти демо.
                         </p>
                       )}
                       {test.map((q, i) => (
-                        <label key={q}>
-                          {i + 1}. {q}
-                          <textarea
-                            required
-                            value={ans[i]}
-                            onChange={(e) => {
-                              const a = [...ans];
-                              a[i] = e.target.value;
-                              if (live) S({ ...active, answers: a });
-                              else M(a);
-                            }}
-                          />
-                        </label>
+                        <div className="testQuestion" key={q}>
+                          <label>
+                            {i + 1}. {q}
+                            <textarea
+                              required
+                              value={ans[i]}
+                              onChange={(e) => {
+                                const a = [...ans];
+                                a[i] = e.target.value;
+                                if (live) S({ ...active, answers: a });
+                                else M(a);
+                              }}
+                            />
+                          </label>
+                          {!live && (
+                            <button
+                              type="button"
+                              className="secondary"
+                              onClick={() =>
+                                M((previous) =>
+                                  previous.map((answer, index) =>
+                                    index === i ? answers[i] : answer,
+                                  ),
+                                )
+                              }
+                            >
+                              Вставить пример ответа {i + 1}
+                            </button>
+                          )}
+                        </div>
                       ))}
                       <button
                         disabled={busy || ans.some((x) => !x.trim())}
@@ -357,150 +471,164 @@ export default function Home() {
                       >
                         {live
                           ? "Подготовить разбор ответов"
-                          : "Посмотреть результат глазами рекрутера"}
+                          : "Отправить отклик и перейти в кабинет рекрутера"}
                       </button>
                     </form>
-                  ) : (
-                    <p>
-                      {live
-                        ? "Добавьте материалы и укажите свой вклад. Вопросы появятся здесь."
-                        : "Откройте тест, чтобы попробовать сценарий участника."}
-                    </p>
-                  )}
-                </section>
+                  </section>
+                )}
               </div>
             ) : (
-              <div className="grid">
-                <section>
-                  <label>
-                    {live ? "ПРОФИЛЬ КАНДИДАТА" : "ДЕМОНСТРАЦИОННЫЙ РАЗБОР"}
-                  </label>
-                  <h2>
-                    {live ? profile || "Ожидается отклик" : "Марк Поздников"}
-                  </h2>
-                  {live && !active ? (
-                    <>
-                      <p>
-                        Для кейса уже подготовлена вакансия
-                        backend-разработчика. При необходимости измените её
-                        задачи.
-                      </p>
-                      <button className="primary" onClick={() => go(1)}>
-                        Перейти к отклику →
-                      </button>
-                    </>
-                  ) : live ? (
-                    <>
-                      {pdf && (
-                        <LinkRow
-                          icon="▤"
-                          title={pdf.name}
-                          url={URL.createObjectURL(pdf)}
-                        />
-                      )}
-                      {!pdf && useDemoPdf && (
-                        <LinkRow
-                          icon="▤"
-                          title="Презентация «Мультибанк»"
-                          url="/multibank.pdf"
-                        />
-                      )}
-                      {cv && (
-                        <LinkRow
-                          icon="▧"
-                          title={cv.name}
-                          url={URL.createObjectURL(cv)}
-                        />
-                      )}
-                      {active.repo && (
-                        <LinkRow
-                          icon="‹›"
-                          title="Репозиторий решения"
-                          url={active.repo}
-                        />
-                      )}
-                    </>
-                  ) : (
-                    <details>
-                      <summary>Материалы кандидата</summary>
-                      <Materials />
-                    </details>
-                  )}
-                  {passport &&
-                    Object.entries({
-                      source: "Видно в источнике",
-                      claim: "Со слов кандидата",
-                      task: "Показал в мини-задаче",
-                      check: "Осталось проверить",
-                    }).map(([k, t]) => (
-                      <div key={k}>
-                        <h3>{t}</h3>
-                        <p>
-                          {!live &&
-                          mockDone &&
-                          mockAnswers.some((v, i) => v !== answers[i]) &&
-                          k === "task"
-                            ? "Ответы самостоятельного прогона доступны в истории. Оценку в режиме примера проводит рекрутер."
-                            : passport[k]}
-                        </p>
+              <>
+                {passport && (
+                  <section className="inbox" aria-label="Входящие отклики">
+                    <h2>Входящие отклики</h2>
+                    <div className="inboxRow">
+                      <div>
+                        <strong>{live ? profile : "Марк Поздников"}</strong>
+                        <small>{live ? active.job : role}</small>
                       </div>
-                    ))}
-                  {(live ? active : true) && (
-                    <details>
-                      <summary>История взаимодействия с ИИ и ответы</summary>
-                      {(live ? active.questions : questions).map((q, i) => (
-                        <div key={q}>
-                          <h3>{q}</h3>
+                      <span>
+                        {live || demoSubmitted
+                          ? "Новый отклик"
+                          : "Пример отклика"}
+                      </span>
+                    </div>
+                  </section>
+                )}
+                <div className="grid recruiterGrid">
+                  <section>
+                    <label>
+                      {live ? "ПРОФИЛЬ КАНДИДАТА" : "ДЕМОНСТРАЦИОННЫЙ РАЗБОР"}
+                    </label>
+                    <h2>
+                      {live ? profile || "Ожидается отклик" : "Марк Поздников"}
+                    </h2>
+                    {live && !active ? (
+                      <>
+                        <p>
+                          Для кейса уже подготовлена вакансия
+                          backend-разработчика. При необходимости измените её
+                          задачи.
+                        </p>
+                        <button className="primary" onClick={() => go(1)}>
+                          Перейти к отклику →
+                        </button>
+                      </>
+                    ) : live ? (
+                      <>
+                        {pdf && (
+                          <LinkRow
+                            icon="▤"
+                            title={pdf.name}
+                            url={URL.createObjectURL(pdf)}
+                          />
+                        )}
+                        {!pdf && useDemoPdf && (
+                          <LinkRow
+                            icon="▤"
+                            title="Презентация «Мультибанк»"
+                            url="/multibank.pdf"
+                          />
+                        )}
+                        {cv && (
+                          <LinkRow
+                            icon="▧"
+                            title={cv.name}
+                            url={URL.createObjectURL(cv)}
+                          />
+                        )}
+                        {active.repo && (
+                          <LinkRow
+                            icon="‹›"
+                            title="Репозиторий решения"
+                            url={active.repo}
+                          />
+                        )}
+                      </>
+                    ) : (
+                      <details>
+                        <summary>Материалы кандидата</summary>
+                        <Materials />
+                      </details>
+                    )}
+                    {passport && (
+                      <h3 className="reportTitle">Характеристика кандидата</h3>
+                    )}
+                    {passport &&
+                      Object.entries({
+                        source: "Видно в источнике",
+                        claim: "Со слов кандидата",
+                        task: "Показал в мини-задаче",
+                        check: "Осталось проверить",
+                      }).map(([k, t]) => (
+                        <div key={k}>
+                          <h3>{t}</h3>
                           <p>
-                            {(live
-                              ? active.answers
-                              : mockDone
-                                ? mockAnswers
-                                : answers)[i] || "Ответ ещё не дан"}
+                            {!live &&
+                            submittedAnswers &&
+                            submittedAnswers.some((v, i) => v !== answers[i]) &&
+                            k === "task"
+                              ? "Ответы самостоятельного прогона доступны в истории. Оценку в режиме примера проводит рекрутер."
+                              : passport[k]}
                           </p>
                         </div>
                       ))}
-                    </details>
-                  )}
-                </section>
-                <section>
-                  {live && (
-                    <>
-                      <label>НАСТРОЙКА ВАКАНСИИ</label>
-                      <h2>Роль и позиция</h2>
-                      <label>
-                        Название
-                        <input
-                          disabled={!!active || busy}
-                          value={job}
-                          onChange={(e) => J(e.target.value)}
-                        />
-                      </label>
-                      <label>
-                        Задачи позиции
-                        <textarea
-                          disabled={!!active || busy}
-                          value={desc}
-                          onChange={(e) => D(e.target.value)}
-                        />
-                      </label>
-                    </>
-                  )}
-                  <h2>Что спросить на интервью</h2>
-                  {passport ? (
-                    ["screen", "tech"].map((k, i) => (
-                      <div key={k}>
-                        <h3>{i ? "Созвон с командой" : "Скрининг"}</h3>
-                        {passport[k].map((q) => (
-                          <p key={q}>{q}</p>
+                    {(live ? active : true) && (
+                      <details>
+                        <summary>История взаимодействия с ИИ и ответы</summary>
+                        {(live ? active.questions : questions).map((q, i) => (
+                          <div key={q}>
+                            <h3>{q}</h3>
+                            <p>
+                              {(live
+                                ? (result?.submittedAnswers ?? [])
+                                : (submittedAnswers ?? answers))[i] ||
+                                "Ответ ещё не дан"}
+                            </p>
+                          </div>
                         ))}
-                      </div>
-                    ))
-                  ) : (
-                    <p>Вопросы появятся после завершения теста.</p>
-                  )}
-                </section>
-              </div>
+                      </details>
+                    )}
+                  </section>
+                  <section>
+                    {live && (
+                      <>
+                        <label>НАСТРОЙКА ВАКАНСИИ</label>
+                        <h2>Роль и позиция</h2>
+                        <label>
+                          Название
+                          <input
+                            disabled={!!active || busy}
+                            value={job}
+                            onChange={(e) => J(e.target.value)}
+                          />
+                        </label>
+                        <label>
+                          Задачи позиции
+                          <textarea
+                            disabled={!!active || busy}
+                            value={desc}
+                            onChange={(e) => D(e.target.value)}
+                          />
+                        </label>
+                      </>
+                    )}
+                    <h2>Что спросить на интервью</h2>
+                    {passport ? (
+                      ["screen", "tech"].map((k, i) => (
+                        <div key={k}>
+                          <h3>{i ? "Созвон с командой" : "Скрининг"}</h3>
+                          {passport[k].map((q) => (
+                            <p key={q}>{q}</p>
+                          ))}
+                        </div>
+                      ))
+                    ) : (
+                      <p>Вопросы появятся после завершения теста.</p>
+                    )}
+                  </section>
+                </div>
+              </>
             )}
             {busy && <p role="status">Готовим материалы…</p>}
             {error && <p role="alert">{error}</p>}

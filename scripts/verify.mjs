@@ -27,10 +27,25 @@ try {
   const click = (s) => p.getByRole("button", { name: s, exact: true }).click();
   await p.goto(base);
   await click("Посмотреть отклик кандидата →");
-  await click("Пройти тест");
-  for (const t of await p.locator("textarea").all())
-    await t.fill("Демонстрационный ответ");
-  await click("Посмотреть результат глазами рекрутера");
+  assert.equal(
+    await p.getByRole("button", { name: "Составить тест" }).count(),
+    0,
+  );
+  await click("Откликнуться на вакансию →");
+  assert.equal(
+    await p.getByRole("button", { name: "Составить тест" }).isEnabled(),
+    false,
+  );
+  await click("Прикрепить резюме");
+  await click("Добавить GitHub");
+  await click("Прикрепить презентацию");
+  assert.equal(await p.getByText("✓ Добавлено", { exact: true }).count(), 3);
+  await click("Составить тест");
+  for (let i = 1; i <= 3; i++) await click("Вставить пример ответа " + i);
+  await click("Отправить отклик и перейти в кабинет рекрутера");
+  await p.getByText("Новый отклик", { exact: true }).waitFor();
+  await p.getByRole("heading", { name: "Характеристика кандидата" }).waitFor();
+  await p.getByRole("heading", { name: "Что спросить на интервью" }).waitFor();
   await click("Реальный пример");
   await p.getByLabel("Название").fill("Разработчик FinPulse");
   await click("Соискателю");

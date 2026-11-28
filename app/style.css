@@ -709,3 +709,110 @@ header .toggle {
     font-size: 14px;
   }
 }
+
+.roleLabel {
+  display: inline-block;
+  color: #801932;
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.candidateLayout {
+  max-width: 820px;
+  margin-top: 22px;
+}
+
+.vacancyTasks {
+  padding-left: 20px;
+  margin: 22px 0;
+}
+
+.candidateGrid {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+}
+
+.attachmentList {
+  margin: 18px 0;
+  border: 1px dashed #cbbbc0;
+  border-radius: 14px;
+  padding: 0 14px;
+}
+
+.attachmentRow,
+.inboxRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 13px 0;
+}
+
+.attachmentRow + .attachmentRow {
+  border-top: 1px solid #ebe3e5;
+}
+
+.attachmentRow small,
+.inboxRow small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.attachmentRow .secondary,
+.testQuestion .secondary {
+  padding: 8px 12px;
+  font-size: 14px;
+}
+
+.attachmentStatus {
+  color: #276345;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.testQuestion {
+  margin-bottom: 18px;
+}
+
+.inbox {
+  margin-top: 22px;
+  padding: 20px clamp(16px, 3vw, 36px);
+}
+
+.inbox h2 {
+  margin-bottom: 10px;
+  font-size: 21px;
+}
+
+.inboxRow {
+  background: #f8eaed;
+  border-radius: 12px;
+  padding: 12px 16px;
+}
+
+.inboxRow > span {
+  color: #801932;
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.reportTitle {
+  font-size: 22px;
+}
+
+@media (max-width: 800px) {
+  .candidateGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.marketExamples {
+  margin-block: 2rem;
+  max-width: 76ch;
+}
+.marketExamples p {
+  line-height: 1.6;
+}
+.marketExamples a {
+  text-decoration: underline;
+}
